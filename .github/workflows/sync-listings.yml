@@ -1,0 +1,24 @@
+# RE/MAX danışman sayfasındaki ilanları, müşteri yorumlarını ve sertifikaları her 3 saatte bir günceller ve değişen dosyaları commit'ler.
+# Siteyi GitHub Pages / Netlify / Vercel ile yayınlıyorsanız, commit sonrası site otomatik yenilenir.
+name: Sync RE/MAX listings and reviews
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/sync-listings.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "listing-sync"
+          git config user.email "listing-sync@users.noreply.github.com"
+          git add listings.json reviews.json profile.json ilan robots.txt index.html $(ls sitemap.xml 2>/dev/null)
+          git diff --cached --quiet || git commit -m "Update listings" && git push
